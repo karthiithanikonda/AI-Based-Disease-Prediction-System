@@ -1,0 +1,538 @@
+{
+ "rows": 26550,
+ "conditions": 113,
+ "symptoms": 159,
+ "models": {
+  "Decision tree (first version)": {
+   "all": {
+    "first": 0.732,
+    "top3": 0.757
+   },
+   "three": {
+    "first": 0.487,
+    "top3": 0.549
+   }
+  },
+  "Random forest": {
+   "all": {
+    "first": 0.851,
+    "top3": 0.98
+   },
+   "three": {
+    "first": 0.693,
+    "top3": 0.935
+   }
+  },
+  "Logistic regression": {
+   "all": {
+    "first": 0.88,
+    "top3": 0.985
+   },
+   "three": {
+    "first": 0.711,
+    "top3": 0.942
+   }
+  },
+  "Naive Bayes (used in the app)": {
+   "all": {
+    "first": 0.866,
+    "top3": 0.981
+   },
+   "three": {
+    "first": 0.698,
+    "top3": 0.939
+   }
+  }
+ },
+ "second_dataset_only": {
+  "first": 0.964,
+  "top3": 1.0
+ },
+ "second_dataset_rows": 110,
+ "confidence": [
+  {
+   "from": 0,
+   "to": 0.2,
+   "correct": 0.135,
+   "tests": 813
+  },
+  {
+   "from": 0.2,
+   "to": 0.4,
+   "correct": 0.325,
+   "tests": 5363
+  },
+  {
+   "from": 0.4,
+   "to": 0.6,
+   "correct": 0.588,
+   "tests": 7074
+  },
+  {
+   "from": 0.6,
+   "to": 0.8,
+   "correct": 0.894,
+   "tests": 7328
+  },
+  {
+   "from": 0.8,
+   "to": 1,
+   "correct": 1.0,
+   "tests": 5972
+  }
+ ],
+ "by_condition": {
+  "common_cold": {
+   "first": 0.955,
+   "top3": 0.998
+  },
+  "flu": {
+   "first": 0.94,
+   "top3": 1.0
+  },
+  "strep_throat": {
+   "first": 0.882,
+   "top3": 0.985
+  },
+  "tonsillitis": {
+   "first": 0.983,
+   "top3": 0.994
+  },
+  "laryngitis": {
+   "first": 0.943,
+   "top3": 0.975
+  },
+  "sinusitis": {
+   "first": 0.988,
+   "top3": 1.0
+  },
+  "hay_fever": {
+   "first": 0.963,
+   "top3": 0.998
+  },
+  "allergy": {
+   "first": 0.924,
+   "top3": 0.988
+  },
+  "food_allergy": {
+   "first": 0.795,
+   "top3": 0.949
+  },
+  "drug_reaction": {
+   "first": 0.96,
+   "top3": 0.988
+  },
+  "bronchitis": {
+   "first": 0.728,
+   "top3": 0.98
+  },
+  "asthma": {
+   "first": 0.835,
+   "top3": 0.993
+  },
+  "copd": {
+   "first": 0.265,
+   "top3": 0.88
+  },
+  "pneumonia": {
+   "first": 0.84,
+   "top3": 0.975
+  },
+  "pneumothorax": {
+   "first": 0.877,
+   "top3": 0.962
+  },
+  "pulmonary_embolism": {
+   "first": 0.94,
+   "top3": 0.99
+  },
+  "sleep_apnoea": {
+   "first": 0.985,
+   "top3": 0.998
+  },
+  "heart_attack": {
+   "first": 0.938,
+   "top3": 0.988
+  },
+  "angina": {
+   "first": 0.968,
+   "top3": 0.988
+  },
+  "heart_failure": {
+   "first": 0.95,
+   "top3": 0.995
+  },
+  "atrial_fibrillation": {
+   "first": 0.824,
+   "top3": 1.0
+  },
+  "high_blood_pressure": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "dvt": {
+   "first": 0.891,
+   "top3": 1.0
+  },
+  "varicose_veins": {
+   "first": 0.914,
+   "top3": 0.988
+  },
+  "stroke": {
+   "first": 0.983,
+   "top3": 0.997
+  },
+  "meningitis": {
+   "first": 0.73,
+   "top3": 0.912
+  },
+  "migraine": {
+   "first": 0.927,
+   "top3": 1.0
+  },
+  "tension_headache": {
+   "first": 0.981,
+   "top3": 0.994
+  },
+  "concussion": {
+   "first": 0.98,
+   "top3": 0.998
+  },
+  "epilepsy": {
+   "first": 0.341,
+   "top3": 0.841
+  },
+  "multiple_sclerosis": {
+   "first": 0.965,
+   "top3": 0.998
+  },
+  "parkinson": {
+   "first": 0.821,
+   "top3": 0.976
+  },
+  "dementia": {
+   "first": 0.851,
+   "top3": 0.989
+  },
+  "bells_palsy": {
+   "first": 0.864,
+   "top3": 0.974
+  },
+  "restless_legs": {
+   "first": 0.942,
+   "top3": 0.994
+  },
+  "vertigo": {
+   "first": 0.952,
+   "top3": 0.981
+  },
+  "menieres": {
+   "first": 0.956,
+   "top3": 0.969
+  },
+  "ear_infection": {
+   "first": 0.762,
+   "top3": 0.917
+  },
+  "swimmers_ear": {
+   "first": 0.85,
+   "top3": 0.983
+  },
+  "ear_wax": {
+   "first": 0.75,
+   "top3": 0.92
+  },
+  "oral_thrush": {
+   "first": 0.73,
+   "top3": 0.874
+  },
+  "tooth_decay": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "tooth_abscess": {
+   "first": 0.422,
+   "top3": 1.0
+  },
+  "gum_disease": {
+   "first": 0.865,
+   "top3": 1.0
+  },
+  "conjunctivitis": {
+   "first": 0.948,
+   "top3": 1.0
+  },
+  "stye": {
+   "first": 0.921,
+   "top3": 0.986
+  },
+  "cataract": {
+   "first": 0.785,
+   "top3": 0.975
+  },
+  "glaucoma": {
+   "first": 0.89,
+   "top3": 0.99
+  },
+  "gastroenteritis": {
+   "first": 0.985,
+   "top3": 1.0
+  },
+  "gastritis": {
+   "first": 0.882,
+   "top3": 0.99
+  },
+  "acid_reflux": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "stomach_ulcer": {
+   "first": 0.83,
+   "top3": 0.94
+  },
+  "irritable_bowel": {
+   "first": 0.963,
+   "top3": 0.985
+  },
+  "crohns": {
+   "first": 0.514,
+   "top3": 0.867
+  },
+  "ulcerative_colitis": {
+   "first": 0.71,
+   "top3": 0.864
+  },
+  "constipation": {
+   "first": 0.983,
+   "top3": 0.998
+  },
+  "piles": {
+   "first": 0.959,
+   "top3": 0.995
+  },
+  "appendicitis": {
+   "first": 0.865,
+   "top3": 0.97
+  },
+  "gallstones": {
+   "first": 0.797,
+   "top3": 0.98
+  },
+  "gallbladder_infection": {
+   "first": 0.497,
+   "top3": 0.958
+  },
+  "pancreatitis": {
+   "first": 0.873,
+   "top3": 0.975
+  },
+  "groin_hernia": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "alcohol_liver": {
+   "first": 0.949,
+   "top3": 1.0
+  },
+  "viral_hepatitis": {
+   "first": 0.903,
+   "top3": 1.0
+  },
+  "jaundice": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "urine_infection": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "kidney_infection": {
+   "first": 0.38,
+   "top3": 0.965
+  },
+  "kidney_stone": {
+   "first": 0.743,
+   "top3": 1.0
+  },
+  "kidney_failure": {
+   "first": 0.895,
+   "top3": 0.952
+  },
+  "enlarged_prostate": {
+   "first": 0.754,
+   "top3": 0.902
+  },
+  "prostatitis": {
+   "first": 0.84,
+   "top3": 0.99
+  },
+  "pcos": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "painful_periods": {
+   "first": 0.968,
+   "top3": 0.989
+  },
+  "endometriosis": {
+   "first": 0.862,
+   "top3": 0.983
+  },
+  "fibroids": {
+   "first": 0.564,
+   "top3": 0.95
+  },
+  "pelvic_infection": {
+   "first": 0.922,
+   "top3": 0.993
+  },
+  "vaginal_thrush": {
+   "first": 0.811,
+   "top3": 0.981
+  },
+  "anaemia": {
+   "first": 0.981,
+   "top3": 1.0
+  },
+  "diabetes": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "low_blood_sugar": {
+   "first": 0.983,
+   "top3": 1.0
+  },
+  "overactive_thyroid": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "underactive_thyroid": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "gout": {
+   "first": 0.611,
+   "top3": 0.954
+  },
+  "osteoarthritis": {
+   "first": 0.978,
+   "top3": 1.0
+  },
+  "rheumatoid_arthritis": {
+   "first": 0.747,
+   "top3": 0.966
+  },
+  "ankylosing_spondylitis": {
+   "first": 0.876,
+   "top3": 0.994
+  },
+  "fibromyalgia": {
+   "first": 0.951,
+   "top3": 0.997
+  },
+  "neck_arthritis": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "slipped_disc": {
+   "first": 0.92,
+   "top3": 0.995
+  },
+  "sciatica": {
+   "first": 0.997,
+   "top3": 1.0
+  },
+  "tendinitis": {
+   "first": 0.914,
+   "top3": 1.0
+  },
+  "carpal_tunnel": {
+   "first": 0.944,
+   "top3": 0.997
+  },
+  "heel_pain": {
+   "first": 0.804,
+   "top3": 0.978
+  },
+  "acne": {
+   "first": 0.879,
+   "top3": 1.0
+  },
+  "eczema": {
+   "first": 0.863,
+   "top3": 0.995
+  },
+  "contact_dermatitis": {
+   "first": 0.756,
+   "top3": 0.98
+  },
+  "psoriasis": {
+   "first": 0.62,
+   "top3": 0.889
+  },
+  "fungal_skin": {
+   "first": 0.954,
+   "top3": 1.0
+  },
+  "impetigo": {
+   "first": 0.813,
+   "top3": 0.932
+  },
+  "scabies": {
+   "first": 0.0,
+   "top3": 0.0
+  },
+  "shingles": {
+   "first": 0.96,
+   "top3": 0.98
+  },
+  "warts": {
+   "first": 0.633,
+   "top3": 0.89
+  },
+  "insect_bite": {
+   "first": 0.913,
+   "top3": 0.974
+  },
+  "chickenpox": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "dengue": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "malaria": {
+   "first": 0.875,
+   "top3": 1.0
+  },
+  "typhoid": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "tuberculosis": {
+   "first": 1.0,
+   "top3": 1.0
+  },
+  "heat_exhaustion": {
+   "first": 0.899,
+   "top3": 1.0
+  },
+  "anxiety": {
+   "first": 0.998,
+   "top3": 1.0
+  },
+  "panic_disorder": {
+   "first": 0.875,
+   "top3": 0.99
+  },
+  "depression": {
+   "first": 0.938,
+   "top3": 1.0
+  },
+  "bipolar": {
+   "first": 0.455,
+   "top3": 0.964
+  }
+ }
+}
