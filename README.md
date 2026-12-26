@@ -1,5 +1,7 @@
 # AI-Based Disease Prediction System
 
+[![Tests](https://github.com/karthiithanikonda/AI-Based-Disease-Prediction-System/actions/workflows/tests.yml/badge.svg)](https://github.com/karthiithanikonda/AI-Based-Disease-Prediction-System/actions)
+
 A web app that takes your symptoms and shows the likely conditions, how urgent it is, and which kind of doctor to see.
 You can then book an appointment. It covers **113 conditions**, **159 symptoms** and **19 types of doctor**.
 
