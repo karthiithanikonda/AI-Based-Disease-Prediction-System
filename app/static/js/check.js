@@ -1,7 +1,8 @@
 /* The symptom checker: say or choose symptoms, answer safety and follow-up questions, see the result. */
 
 import { action, api, field, h, notify, state } from "./core.js";
-import { areaName, extraName, label, language, languages, searchWords, setLanguage, t } from "./language.js";
+import { areaName, extraName, label, language, languages, searchWords, setLanguage, t, tr } from "./language.js";
+import { dayChoice, readAge, readDays } from "./numbers.js";
 import { resultView, spokenResult } from "./result.js";
 import { listenButton, micButton, readAnswer, say, speech } from "./speech.js";
 
@@ -49,7 +50,11 @@ function symptomStep(show) {
   const { answers, facts } = state;
   const page = h("div", { class: "stack wide" });
   const draw = () => { page.lang = language(); page.replaceChildren(...build()); };
-  const next = () => show(safetyStep(show));
+  const next = action(async () => {
+    // With a danger sign nothing else matters: show the emergency advice at once.
+    if (answers.symptoms.length && (await api("question", answers)).emergency) return finish(show);
+    show(speech.used ? spokenSafety(show) : safetyStep(show));
+  });
 
   const toggle = (key) => {
     const on = answers.symptoms.includes(key);
@@ -93,6 +98,7 @@ function symptomStep(show) {
         const found = await api("read", { text: said.slice(0, 1000) });
         answers.symptoms = [...new Set([...answers.symptoms, ...found.present])];
         answers.absent = [...new Set([...answers.absent, ...found.absent])].filter((key) => !answers.symptoms.includes(key));
+        answers.days = readDays(said) ?? answers.days;
         refresh();
         const none = !answers.symptoms.length;
         const absent = answers.absent.length ? `${t("absent_said", { list: answers.absent.map(label).join(", ") })} ` : "";
@@ -145,12 +151,10 @@ function symptomStep(show) {
 function safetyStep(show) {
   const { answers, facts, user } = state;
   const age = h("input", { type: "number", min: 0, max: 120, inputmode: "numeric", value: answers.age ?? (user?.birth_year ? new Date().getFullYear() - user.birth_year : "") });
-  const days = h("select", { value: answers.days ?? "" }, ["", 1, 4, 8, 14, 60].map((value) => h("option", { value }, t(value ? `d${value}` : "choose"))));
+  const days = h("select", { value: answers.days ? dayChoice(answers.days) : "" }, ["", 1, 4, 8, 14, 60].map((value) => h("option", { value }, t(value ? `d${value}` : "choose"))));
   const ticks = Object.keys(facts.extra).map((key) =>
     h("label", { class: "tick" }, h("input", {
       type: "checkbox", value: key, checked: answers.extra.includes(key),
-      // Someone who cannot read hears which line they pressed.
-      onchange: (event) => { if (speech.used && event.target.checked) say(extraName(key)); },
     }), extraName(key)));
   return h("div", { class: "stack wide question", lang: language() },
     h("div", { class: "stack tight" }, h("h1", {}, t("safety")), h("p", { class: "quiet" }, t("safety_why"))),
@@ -172,31 +176,98 @@ function safetyStep(show) {
       h("button", { type: "button", class: "plain", onclick: () => show(symptomStep(show)) }, t("back")))));
 }
 
+async function finish(show) {
+  state.result = await api("check", state.answers);
+  show(result(show));
+}
+
+/** One question on the page, with large buttons and a microphone. `hear` gets the spoken words and returns false if they do not fit. */
+function questionView({ title, note, read = title, body, buttons, hear, end }) {
+  const mic = micButton({ text: t("answer_voice"), done: (said) => {
+    Promise.resolve(hear(said)).then((understood) => {
+      if (understood !== false) return;
+      notify(`${said}? ${t("not_understood")}`);
+      say(t("not_understood"));
+    }).catch((error) => notify(error.message));
+  } });
+  return h("div", { class: "stack wide question", lang: language() },
+    h("div", { class: "stack" }, note && h("p", { class: "quiet" }, note), h("h1", { class: "asked" }, title)),
+    body,
+    buttons && h("div", { class: "answers" }, buttons.map(([sign, text, work]) =>
+      h("button", { type: "button", onclick: action(work) }, sign && h("span", { "aria-hidden": "true", class: "sign" }, sign), text))),
+    h("div", { class: "row" }, mic, listenButton(read)),
+    end);
+}
+
+/** Buttons and voice for a yes, a no and "not sure". */
+function yesNo(yes, no, unsure = no) {
+  const work = { symptoms: yes, absent: no, skipped: unsure };
+  return {
+    buttons: [["✓", t("yes"), yes], ["✕", t("no"), no], ["?", t("unsure"), unsure]],
+    hear: (said) => work[readAnswer(said)]?.() ?? (readAnswer(said) ? undefined : false),
+  };
+}
+
+/** The safety questions one by one, for people who use the voice. */
+function spokenSafety(show) {
+  const { answers, facts } = state;
+  const signs = Object.keys(facts.extra);
+  const askSign = (index) => show(index === signs.length ? askAge() : questionView({
+    title: `${extraName(signs[index])}?`,
+    ...yesNo(() => { answers.extra = [signs[index]]; return finish(show); }, () => askSign(index + 1)),
+  }));
+  const askAge = () => {
+    const age = h("input", { type: "number", min: 0, max: 120, inputmode: "numeric", "aria-label": t("age") });
+    const next = () => {
+      answers.age = age.value === "" ? null : Number(age.value);
+      show(askDays());
+    };
+    return questionView({
+      title: t("age_question"),
+      body: h("form", { class: "row", onsubmit: (event) => { event.preventDefault(); next(); } }, age, h("button", { class: "primary" }, t("continue"))),
+      hear: (said) => {
+        const years = readAge(said);
+        if (years === null) return false;
+        age.value = years;
+        say(t("heard_age", { n: years }));
+        return true;
+      },
+    });
+  };
+  const askDays = () => {
+    const take = (days) => { answers.days = days; return nextStep(show, 0); };
+    return questionView({
+      title: t("how_long"),
+      buttons: [1, 4, 8, 14, 60].map((days) => ["", t(`d${days}`), () => take(days)]),
+      hear: (said) => {
+        const days = readDays(said);
+        return days === null ? false : take(days);
+      },
+    });
+  };
+  const list = signs.map((sign) => extraName(sign));
+  return questionView({
+    title: t("any_now"), read: [t("any_now"), ...list.map((name) => `${name}.`)].join(" "),
+    body: h("ul", { class: "big" }, list.map((name) => h("li", {}, name))),
+    ...yesNo(() => askSign(0), () => show(askAge()), () => askSign(0)),
+  });
+}
+
 async function nextStep(show, number) {
   const { answers } = state;
   // Someone in danger should see the advice at once, not more questions.
   const next = answers.extra.length || number >= QUESTIONS ? { key: null } : await api("question", answers);
-  if (!next.key) {
-    state.result = await api("check", answers);
-    return show(result(show));
-  }
+  if (!next.key) return finish(show);
   const answer = async (list) => {
     answers[list] = [...answers[list], next.key];
     await nextStep(show, number + 1);
   };
-  const button = (list, text, sign) => h("button", { type: "button", onclick: action(() => answer(list)) }, h("span", { "aria-hidden": "true", class: "sign" }, sign), text);
   const name = language() === "en" ? label(next.key).toLowerCase() : label(next.key);
-  const question = t("also", { name });
-  show(h("div", { class: "stack wide question", lang: language() },
-    h("div", { class: "stack" }, h("p", { class: "quiet" }, t("question", { n: number + 1, of: QUESTIONS })), h("h1", { class: "asked" }, question)),
-    h("div", { class: "answers" }, button("symptoms", t("yes"), "✓"), button("absent", t("no"), "✕"), button("skipped", t("unsure"), "?")),
-    h("div", { class: "row" },
-      micButton({ text: t("answer_voice"), done: (said) => {
-        const list = readAnswer(said);
-        if (list) answer(list).catch((error) => notify(error.message));
-        else notify(`${said}? ${t("yes")} / ${t("no")}`);
-      } }), listenButton(question)),
-    h("div", {}, h("button", { type: "button", class: "plain", onclick: action(() => nextStep(show, QUESTIONS)) }, t("skip")))));
+  show(questionView({
+    title: t("also", { name }), note: t("question", { n: number + 1, of: QUESTIONS }),
+    ...yesNo(() => answer("symptoms"), () => answer("absent"), () => answer("skipped")),
+    end: h("div", {}, h("button", { type: "button", class: "plain", onclick: action(() => nextStep(show, QUESTIONS)) }, t("skip"))),
+  }));
 }
 
 function result(show) {
@@ -205,5 +276,5 @@ function result(show) {
     h("div", { class: "row no-print" },
       h("button", { type: "button", onclick: again }, t("new_check")),
       h("button", { type: "button", onclick: () => window.print() }, t("print")),
-      !state.result.id && h("p", { class: "quiet", lang: "en" }, h("a", { href: "#/signin" }, "Sign in"), " before a check to save it in your history.")));
+      !state.result.id && h("p", { class: "quiet" }, h("a", { href: "#/signin" }, tr("Sign in")), " ", tr("to save your next check in your history."))));
 }

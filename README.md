@@ -11,7 +11,8 @@ You can then book an appointment. It covers **113 conditions**, **159 symptoms**
 ## Features
 
 - **Voice in English, Telugu and Hindi:** press the microphone and say your symptoms. The app writes them down, asks if
-  it understood you, asks its questions aloud and reads the result to you. You do not need to write.
+  it understood you, asks the danger signs, the age and the other questions aloud, and reads the result to you. You can answer all by voice.
+- **English, Telugu and Hindi pages:** the symptom check, the advice, the doctors and the booking.
 - **Symptom checker:** write how you feel in your own words, or choose from a body figure and a search box.
 - **Follow-up questions:** the app asks up to four questions that narrow down the result most.
 - **Safety rules:** danger signs such as chest pain or trouble breathing show an emergency warning at once.
@@ -59,7 +60,7 @@ people will be lower. Twelve conditions, such as dengue and malaria, have only 5
 been tested in a clinic, and no doctor has reviewed the advice texts. See [data/README.md](data/README.md) for the sources.
 
 The Telugu and Hindi words have not been checked by a doctor or a professional translator. Speech recognition was tested
-with simulated speech only. The detailed advice for each condition is in English.
+with simulated speech only. The doctor and administrator pages, the profile and "How it works" are in English.
 
 ## How it is built
 

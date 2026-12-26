@@ -291,11 +291,12 @@ def create_app(database_url=None):
 
     @app.post("/api/question")
     def question(data: Answers):
-        key = None
+        if not data.symptoms:
+            return {"key": None, "emergency": False}
         # Someone with a danger sign should see the warning at once, not more questions.
-        if data.symptoms and checker.check(data.symptoms, data.absent, data.extra, data.age, data.days)["urgency"] != "emergency":
-            key = checker.predictor.next_question(data.symptoms, data.absent, data.skipped)
-        return {"key": key, "label": SYMPTOMS[key].label if key else None}
+        if checker.check(data.symptoms, data.absent, data.extra, data.age, data.days)["urgency"] == "emergency":
+            return {"key": None, "emergency": True}
+        return {"key": checker.predictor.next_question(data.symptoms, data.absent, data.skipped), "emergency": False}
 
     @app.post("/api/check")
     def run_check(data: Answers, db: Db, login: Annotated[str | None, Cookie()] = None):

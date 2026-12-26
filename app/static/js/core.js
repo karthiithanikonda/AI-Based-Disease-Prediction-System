@@ -1,5 +1,7 @@
 /* Small helpers that every page uses. */
 
+import { tr } from "./language.js";
+
 /** Build an element: h("p", { class: "quiet" }, "Text", child). Text is never read as HTML. */
 export function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -46,7 +48,7 @@ export const URGENCY = { emergency: "Emergency", soon: "See a doctor soon", rout
 let timer;
 export function notify(text) {
   const box = document.getElementById("notice");
-  box.textContent = text;
+  box.textContent = tr(text);
   clearTimeout(timer);
   timer = setTimeout(() => (box.textContent = ""), 8000);
 }
@@ -91,7 +93,7 @@ export function form(button, work, ...fields) {
       try {
         await work(event.target.elements);
       } catch (problem) {
-        error.textContent = problem.message;
+        error.textContent = tr(problem.message);
       } finally {
         submit.disabled = false;
       }
@@ -101,10 +103,10 @@ export function form(button, work, ...fields) {
 
 /** The server sends saved times in UTC and appointment times as local clock times. */
 export const savedDate = (text) =>
-  new Date(`${text}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(`${text}Z`).toLocaleString(`${state.language}-IN`, { dateStyle: "medium", timeStyle: "short" });
 export const visitDate = (text) =>
-  new Date(text).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
-export const clock = (text) => new Date(text).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  new Date(text).toLocaleString(`${state.language}-IN`, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+export const clock = (text) => new Date(text).toLocaleTimeString(`${state.language}-IN`, { hour: "numeric", minute: "2-digit" });
 
 export function mapsLink(specialist, city = "") {
   const words = city ? `${specialist} in ${city}` : `${specialist} near me`;

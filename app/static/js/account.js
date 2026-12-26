@@ -1,6 +1,7 @@
 /* Sign in, create an account, and change the health profile. */
 
 import { action, api, field, form, h, notify, options, state } from "./core.js";
+import { tr } from "./language.js";
 import { go } from "./main.js";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -14,11 +15,11 @@ async function signedIn(user) {
 export function signInPage() {
   if (state.facts.first_start) return registerPage();
   return h("div", { class: "stack wide" },
-    h("h1", {}, "Sign in"),
-    form("Sign in", async (e) => signedIn(await api("login", { email: e.email.value, password: e.password.value })),
-      field("Email", h("input", { name: "email", type: "email", autocomplete: "email", required: true })),
-      field("Password", h("input", { name: "password", type: "password", autocomplete: "current-password", required: true }))),
-    h("p", {}, "New here? ", h("a", { href: "#/register" }, "Create an account"), "."));
+    h("h1", {}, tr("Sign in")),
+    form(tr("Sign in"), async (e) => signedIn(await api("login", { email: e.email.value, password: e.password.value })),
+      field(tr("Email"), h("input", { name: "email", type: "email", autocomplete: "email", required: true })),
+      field(tr("Password"), h("input", { name: "password", type: "password", autocomplete: "current-password", required: true }))),
+    h("p", {}, tr("New here?"), " ", h("a", { href: "#/register" }, tr("Create an account")), "."));
 }
 
 export function registerPage() {
@@ -31,18 +32,18 @@ export function registerPage() {
   });
   return h("div", { class: "stack wide" },
     h("div", { class: "stack tight" },
-      h("h1", {}, first ? "Create the administrator account" : "Create an account"),
+      h("h1", {}, first ? "Create the administrator account" : tr("Create an account")),
       h("p", { class: "quiet" }, first
         ? "The first account manages the app: it approves doctors and sees the numbers. You can also use it as a patient."
-        : "An account saves your checks and lets you book appointments.")),
-    form("Create account", async (e) => signedIn(await api("register", {
+        : tr("An account saves your checks and lets you book appointments."))),
+    form(tr("Create account"), async (e) => signedIn(await api("register", {
       name: e.name.value, email: e.email.value, password: e.password.value, doctor: asDoctor.checked ? readDoctor(e) : null,
     })),
-    field("Full name", h("input", { name: "name", autocomplete: "name", required: true, minlength: 2, maxlength: 80 })),
-    field("Email", h("input", { name: "email", type: "email", autocomplete: "email", required: true })),
-    field("Password", h("input", { name: "password", type: "password", autocomplete: "new-password", required: true, minlength: 8 }), "At least 8 characters."),
-    !first && h("label", { class: "tick" }, asDoctor, "I am a doctor"), details),
-    !first && h("p", {}, "Already have an account? ", h("a", { href: "#/signin" }, "Sign in"), "."));
+    field(tr("Full name"), h("input", { name: "name", autocomplete: "name", required: true, minlength: 2, maxlength: 80 })),
+    field(tr("Email"), h("input", { name: "email", type: "email", autocomplete: "email", required: true })),
+    field(tr("Password"), h("input", { name: "password", type: "password", autocomplete: "new-password", required: true, minlength: 8 }), tr("At least 8 characters.")),
+    !first && h("label", { class: "tick" }, asDoctor, tr("I am a doctor")), details),
+    !first && h("p", {}, tr("Already have an account?"), " ", h("a", { href: "#/signin" }, tr("Sign in")), "."));
 }
 
 function times(from, to) {
@@ -54,9 +55,9 @@ function times(from, to) {
 function doctorFields(doctor = { specialist: "", clinic: "", city: "", registration: "", days: [0, 1, 2, 3, 4, 5], start: "09:00", end: "17:00" }) {
   const select = (name, list, value) => h("select", { name, required: true, value }, options(list));
   return [
-    field("Type of doctor", h("select", { name: "specialist", required: true, value: doctor.specialist }, options(Object.keys(state.facts.specialists), "Choose"))),
+    field(tr("Type of doctor"), h("select", { name: "specialist", required: true, value: doctor.specialist }, options(Object.keys(state.facts.specialists), "Choose"))),
     field("Clinic or hospital", h("input", { name: "clinic", required: true, maxlength: 120, value: doctor.clinic })),
-    field("City", h("input", { name: "city", required: true, maxlength: 80, value: doctor.city })),
+    field(tr("City"), h("input", { name: "city", required: true, maxlength: 80, value: doctor.city })),
     field("Medical registration number", h("input", { name: "registration", maxlength: 60, value: doctor.registration }), "The administrator checks it before patients can find you."),
     h("fieldset", {}, h("legend", {}, "Working days"), h("div", { class: "grid2" }, DAYS.map((day, index) =>
       h("label", { class: "tick" }, h("input", { type: "checkbox", name: "days", value: index, checked: doctor.days.includes(index) }), day)))),
@@ -85,7 +86,7 @@ export function accountPage() {
       }, "PUT");
       notify("Profile saved.");
     },
-    field("Full name", h("input", { name: "name", required: true, minlength: 2, maxlength: 80, value: user.name })),
+    field(tr("Full name"), h("input", { name: "name", required: true, minlength: 2, maxlength: 80, value: user.name })),
     h("div", { class: "grid2" },
       field("Birth year", h("input", { name: "birth_year", type: "number", min: 1900, max: new Date().getFullYear(), value: user.birth_year ?? "" })),
       field("Sex", h("select", { name: "sex", value: user.sex }, options({ female: "Female", male: "Male", other: "Other" }, "Not given"))),

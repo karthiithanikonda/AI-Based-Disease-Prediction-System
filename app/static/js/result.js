@@ -1,7 +1,7 @@
 /* The result of a check. The history page, the appointments page and the printout show it too. */
 
 import { URGENCY, h, mapsLink, savedDate } from "./core.js";
-import { conditionName, doctorName, extraName, label, language, reasonText, t } from "./language.js";
+import { adviceLines, conditionName, doctorName, extraName, label, language, reasonText, t, tr } from "./language.js";
 
 const LEVELS = { Likely: "likely", Possible: "possible", "Less likely": "less" };
 const names = (keys) => (language() === "en" ? keys.map((key) => label(key).toLowerCase()) : keys.map(label)).join(", ");
@@ -19,6 +19,7 @@ export function spokenResult(result) {
     result.clear && !emergency && t("spoken_likely", { name: conditionName(top.key, top.name) }),
     !result.clear && result.conditions.length && t("unclear"),
     !emergency && t("spoken_doctor", { name: doctorName(result.specialist, result.child) }),
+    result.clear && !emergency && `${t("what_to_do")}: ${adviceLines(top).join(" ")}`,
     t("not_diagnosis"),
   ].filter(Boolean).join(" ");
 }
@@ -27,7 +28,7 @@ export function resultView(result, { forDoctor = false } = {}) {
   const emergency = result.urgency === "emergency";
   return h("div", { class: "stack wide", lang: language() },
     h("div", { class: "stack tight" },
-      h("h1", {}, forDoctor ? "Symptom check" : t("result")),
+      h("h1", {}, forDoctor ? tr("Symptom check") : t("result")),
       h("p", { class: "quiet" }, savedDate(result.created), result.age !== null && `, ${t("age").toLowerCase()} ${result.age}`)),
     h("section", { class: `urgent stack ${result.urgency}` },
       h("h2", {}, t(result.urgency)),
@@ -60,10 +61,10 @@ function conditionItem(condition) {
     h("div", { class: "bar", "aria-hidden": "true" }, bar),
     english && h("p", {}, condition.about),
     condition.because.length ? h("p", { class: "quiet small" }, t("fits", { list: names(condition.because) })) : null,
-    h("details", { open: condition.level !== "Less likely" }, h("summary", {}, english ? "What to do" : t("english_advice")),
-      h("div", { class: "stack tight", lang: "en" }, !english && h("p", {}, condition.about),
-        h("ul", {}, condition.advice.map((line) => h("li", {}, line))),
-        h("p", {}, `Doctor: ${condition.specialist}. ${URGENCY[condition.urgency]}.`))));
+    h("details", { open: condition.level !== "Less likely" }, h("summary", {}, t("what_to_do")),
+      h("div", { class: "stack tight" },
+        h("ul", {}, adviceLines(condition).map((line) => h("li", {}, line))),
+        h("p", {}, `${tr("Doctor")}: ${doctorName(condition.specialist)}. ${tr(URGENCY[condition.urgency])}.`))));
 }
 
 function specialistBox(result, emergency) {

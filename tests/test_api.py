@@ -77,7 +77,7 @@ def test_check_needs_known_symptoms(visitor):
 
 
 def test_no_more_questions_after_a_danger_sign(visitor):
-    assert visitor.post("/api/question", json={"symptoms": ["chest_pain"]}).json()["key"] is None
+    assert visitor.post("/api/question", json={"symptoms": ["chest_pain"]}).json() == {"key": None, "emergency": True}
 
 
 def test_doctor_is_hidden_until_approved(join, visitor):

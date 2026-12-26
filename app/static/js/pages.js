@@ -1,45 +1,45 @@
 /* History, the list of conditions, how the model works, and administration. */
 
 import { URGENCY, action, api, empty, field, h, notify, options, savedDate, state } from "./core.js";
-import { label } from "./language.js";
+import { adviceLines, conditionName, doctorName, label, language, specialistOptions, tr } from "./language.js";
 import { go } from "./main.js";
 import { resultView } from "./result.js";
 
 export async function historyPage(params) {
   if (params.get("id")) {
     const found = await api(`checks/${Number(params.get("id"))}`);
-    return h("div", { class: "stack wide" }, h("p", { class: "no-print" }, h("a", { href: "#/history" }, "Back to my history")), resultView(found),
+    return h("div", { class: "stack wide" }, h("p", { class: "no-print" }, h("a", { href: "#/history" }, tr("Back to my history"))), resultView(found),
       h("div", { class: "no-print" }, h("button", { type: "button", onclick: () => window.print() }, "Print or save as PDF")));
   }
   const list = await api("checks");
-  return h("div", { class: "stack wide" }, h("h1", {}, "My history"),
+  return h("div", { class: "stack wide" }, h("h1", {}, tr("My history")),
     list.length ? h("ul", { class: "list" }, list.map((item) => h("li", {},
-      h("div", { class: "row between" }, h("h2", {}, item.conditions[0]?.name ?? "Safety check"), h("span", { class: `tag ${item.urgency}` }, URGENCY[item.urgency])),
+      h("div", { class: "row between" }, h("h2", {}, item.conditions[0] ? conditionName(item.conditions[0].key, item.conditions[0].name) : tr("Safety check")), h("span", { class: `tag ${item.urgency}` }, tr(URGENCY[item.urgency]))),
       h("p", {}, item.symptoms.map(label).join(", ")),
-      h("p", { class: "quiet" }, `${savedDate(item.created)}. Doctor to see: ${item.specialist}.`),
-      h("div", { class: "row" }, h("a", { class: "button", href: `#/history?id=${item.id}` }, "Open"),
-        h("button", { type: "button", class: "plain", onclick: action(async () => { await api(`checks/${item.id}`, undefined, "DELETE"); notify("Check deleted."); go("#/history"); }) }, "Delete")))))
-      : empty("No checks yet", "Every check you do while signed in is saved here.", h("a", { class: "button primary", href: "#/" }, "Check symptoms")));
+      h("p", { class: "quiet" }, `${savedDate(item.created)}. ${tr("Doctor to see:")} ${doctorName(item.specialist, item.child)}.`),
+      h("div", { class: "row" }, h("a", { class: "button", href: `#/history?id=${item.id}` }, tr("Open result")),
+        h("button", { type: "button", class: "plain", onclick: action(async () => { await api(`checks/${item.id}`, undefined, "DELETE"); notify(tr("Check deleted.")); go("#/history"); }) }, tr("Delete"))))))
+      : empty(tr("No checks yet"), tr("Every check you do while signed in is saved here."), h("a", { class: "button primary", href: "#/" }, tr("Check symptoms"))));
 }
 
 export function conditionsPage() {
   const search = h("input", { type: "search", autocomplete: "off" });
-  const kind = h("select", {}, options(Object.keys(state.facts.specialists), "All doctors"));
+  const kind = h("select", {}, options(specialistOptions(), tr("All doctors")));
   const count = h("p", { class: "quiet", role: "status" });
   const list = h("div", { class: "columns" });
   const draw = () => {
     const query = search.value.trim().toLowerCase();
-    const found = state.facts.conditions.filter((c) => (!kind.value || c.specialist === kind.value) && `${c.name} ${c.about}`.toLowerCase().includes(query));
-    count.textContent = `${found.length} conditions`;
-    list.replaceChildren(...found.map((c) => h("details", {}, h("summary", {}, c.name),
-      h("div", { class: "stack tight" }, h("p", {}, c.about), h("ul", {}, c.advice.map((line) => h("li", {}, line))),
-        h("p", {}, h("strong", {}, c.specialist), `. ${URGENCY[c.urgency]}.`)))));
+    const found = state.facts.conditions.filter((c) => (!kind.value || c.specialist === kind.value) && `${c.name} ${c.about} ${conditionName(c.key, "")}`.toLowerCase().includes(query));
+    count.textContent = `${tr("Conditions")}: ${found.length}`;
+    list.replaceChildren(...found.map((c) => h("details", {}, h("summary", {}, conditionName(c.key, c.name), language() !== "en" && ` (${c.name})`),
+      h("div", { class: "stack tight" }, language() === "en" && h("p", {}, c.about), h("ul", {}, adviceLines(c).map((line) => h("li", {}, line))),
+        h("p", {}, h("strong", {}, doctorName(c.specialist)), `. ${tr(URGENCY[c.urgency])}.`)))));
   };
   search.addEventListener("input", draw);
   kind.addEventListener("change", draw);
   draw();
-  return h("div", { class: "stack wide" }, h("h1", {}, "Conditions and their doctors"),
-    h("div", { class: "grid2" }, field("Search", search), field("Doctor", kind)), count, list);
+  return h("div", { class: "stack wide" }, h("h1", {}, tr("Conditions and their doctors")),
+    h("div", { class: "grid2" }, field(tr("Search"), search), field(tr("Doctor"), kind)), count, list);
 }
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;

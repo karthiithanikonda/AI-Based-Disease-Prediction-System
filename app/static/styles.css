@@ -114,6 +114,9 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--main); fle
 [lang=te], [lang=hi] { line-height: 1.65; }
 [lang=te] :is(h1, h2, h3), [lang=hi] :is(h1, h2, h3) { line-height: 1.4; letter-spacing: 0; }
 
+.big { font-size: 1.1875rem; }
+.question input[type=number] { max-width: 9rem; font-size: 1.5rem; }
+
 /* Result */
 .urgent { border-radius: var(--radius); padding: 20px 22px; background: var(--soft); }
 .urgent.emergency { background: var(--red-soft); color: var(--red); }

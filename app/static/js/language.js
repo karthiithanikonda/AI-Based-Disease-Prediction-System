@@ -83,6 +83,11 @@ const ENGLISH = {
   mic_blocked: "The microphone is blocked. Press the microphone sign next to the address bar and allow it.",
   mic_offline: "Turning speech into text needs the internet.",
   heard_nothing: "I heard nothing. Press again and speak.",
+  any_now: "Is any of this happening now?",
+  age_question: "How old is the person who is ill?",
+  heard_age: "{n} years. If this is right, press Continue.",
+  not_understood: "I did not understand. Say it again, or press a button.",
+  what_to_do: "What to do",
   no_voice: "This computer has no voice for this language. Try the Edge browser.",
 };
 const CHILD = "Child doctor (paediatrician)";
@@ -94,6 +99,7 @@ const words = () => state.facts.languages[language()];
 export function setLanguage(code) {
   state.language = code;
   localStorage.setItem("language", code);
+  document.dispatchEvent(new Event("language"));
 }
 
 /** The text for a key, with {name} parts filled in. */
@@ -102,11 +108,17 @@ export function t(key, parts = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => parts[name]);
 }
 
+/** The translation of a text on the other pages. English is the key, so a missing translation shows English. */
+export const tr = (text) => state.facts?.languages[state.language]?.pages[text] ?? text;
+
+export const adviceLines = (condition) => words()?.advice[condition.key] ?? condition.advice;
 export const label = (key) => words()?.symptoms[key]?.[0] ?? state.facts.symptoms.find((symptom) => symptom.key === key)?.label ?? key;
 export const areaName = (key) => words()?.areas[key] ?? state.facts.areas[key];
 export const extraName = (key) => words()?.extra[key] ?? state.facts.extra[key];
 export const conditionName = (key, english) => words()?.conditions[key] ?? english;
 export const doctorName = (specialist, child) => words()?.specialists[child ? "child" : specialist] ?? (child ? CHILD : specialist);
+
+export const specialistOptions = () => Object.fromEntries(Object.keys(state.facts.specialists).map((name) => [name, doctorName(name)]));
 
 /** Why a result is urgent. Results that were saved before the app had languages have only the English text. */
 export function reasonText(result, index) {

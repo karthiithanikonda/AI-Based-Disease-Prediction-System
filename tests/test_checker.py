@@ -160,6 +160,7 @@ def test_translations_are_complete(language):
     assert set(words["specialists"]) == {*SPECIALISTS, "child"}
     assert set(words["areas"]) == set(AREAS)
     assert set(words["extra"]) == set(EXTRA_SIGNS)
+    assert {key: len(lines) for key, lines in words["advice"].items()} == {key: len(c.advice) for key, c in CONDITIONS.items()}
     assert {"+".join(sorted(group)) for group, _ in DANGER_GROUPS} <= set(words["reasons"])
 
 
