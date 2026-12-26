@@ -1,7 +1,9 @@
-/* The symptom checker: choose symptoms, answer safety questions, answer follow-up questions, see the result. */
+/* The symptom checker: say or choose symptoms, answer safety and follow-up questions, see the result. */
 
-import { action, api, field, h, label, notify, state } from "./core.js";
-import { resultView } from "./result.js";
+import { action, api, field, h, notify, state } from "./core.js";
+import { areaName, extraName, label, language, languages, searchWords, setLanguage, t } from "./language.js";
+import { resultView, spokenResult } from "./result.js";
+import { listenButton, micButton, readAnswer, say, speech } from "./speech.js";
 
 const QUESTIONS = 4;
 const fresh = () => ({ symptoms: [], absent: [], skipped: [], extra: [], age: null, days: null });
@@ -40,84 +42,98 @@ function figure(choose) {
 
 export function checkPage(show) {
   state.answers ??= fresh();
-  if (state.result) return result(show);
-  return symptomStep(show);
+  return state.result ? result(show) : symptomStep(show);
 }
 
 function symptomStep(show) {
   const { answers, facts } = state;
   const page = h("div", { class: "stack wide" });
-  const draw = () => page.replaceChildren(...build());
+  const draw = () => { page.lang = language(); page.replaceChildren(...build()); };
+  const next = () => show(safetyStep(show));
 
   const toggle = (key) => {
     const on = answers.symptoms.includes(key);
     answers.symptoms = on ? answers.symptoms.filter((item) => item !== key) : [...answers.symptoms, key];
     answers.absent = answers.absent.filter((item) => item !== key);
   };
-  const refocus = (selector) => page.querySelector(selector)?.focus();
 
   function build() {
-    const text = h("textarea", { maxlength: 1000, placeholder: "For example: I have fever and headache for 3 days, no cough" });
-    const search = h("input", { type: "search", autocomplete: "off", placeholder: "Search all symptoms", "aria-label": "Search all symptoms" });
+    const text = h("textarea", { maxlength: 1000, placeholder: t("example") });
+    const search = h("input", { type: "search", autocomplete: "off", placeholder: t("search"), "aria-label": t("search") });
     const chips = h("div", { class: "areas" });
+    const title = h("h2", {});
+    const understood = h("div", { class: "understood stack", role: "status", hidden: true });
+    const tray = h("aside", { class: "tray stack", "aria-label": t("yours") });
+    const mic = micButton({ text: t("speak"), big: true, heard: (said) => { text.value = said; }, done: (said) => { text.value = said; read(said); } });
+
     const chip = (symptom) => h("button", {
       type: "button", class: "chip", "data-key": symptom.key, "aria-pressed": String(answers.symptoms.includes(symptom.key)),
-      onclick: () => { toggle(symptom.key); fill(); tray.replaceChildren(...trayContent()); chips.querySelector(`[data-key="${symptom.key}"]`)?.focus(); },
-    }, symptom.label);
-    const title = h("h2", {});
-    const found = h("p", { role: "status" });
+      onclick: () => { toggle(symptom.key); refresh(); chips.querySelector(`[data-key="${symptom.key}"]`)?.focus(); },
+    }, label(symptom.key));
     const fill = () => {
       const query = search.value.trim().toLowerCase();
-      const list = facts.symptoms.filter((symptom) => query
-        ? [symptom.label.toLowerCase(), ...symptom.words].some((word) => word.includes(query))
-        : symptom.area === area);
-      title.textContent = query ? "Search results" : facts.areas[area];
+      const list = facts.symptoms.filter((symptom) => (query ? searchWords(symptom).includes(query) : symptom.area === area));
+      title.textContent = query ? t("results") : areaName(area);
       chips.replaceChildren(...list.map(chip));
-      if (!list.length) chips.append(h("p", {}, "Nothing found. Try another word, or choose a body part."));
+      if (!list.length) chips.append(h("p", {}, t("nothing")));
     };
-    search.addEventListener("input", fill);
-
-    const choose = (name) => { area = name; draw(); refocus(`[data-pick="${name}"]`); };
-    const trayContent = () => [
-      h("h2", {}, answers.symptoms.length ? `Your symptoms (${answers.symptoms.length})` : "Your symptoms"),
+    const fillTray = () => tray.replaceChildren(
+      h("h2", {}, t("yours"), answers.symptoms.length ? ` (${answers.symptoms.length})` : ""),
       answers.symptoms.length
         ? h("ul", {}, answers.symptoms.map((key) => h("li", {}, label(key), h("button", {
-          type: "button", class: "plain", "aria-label": `Remove ${label(key)}`,
-          onclick: () => { toggle(key); fill(); tray.replaceChildren(...trayContent()); },
-        }, "Remove"))))
-        : h("p", { class: "quiet" }, "Choose at least one. Two or more give a better answer."),
-      h("button", { type: "button", class: "primary", onclick: () => show(safetyStep(show)) },
-        answers.symptoms.length ? "Continue" : "I cannot find mine"),
-    ];
-    const tray = h("aside", { class: "tray stack", "aria-label": "Your symptoms" }, trayContent());
+          type: "button", class: "plain", "aria-label": `${t("remove")}: ${label(key)}`, onclick: () => { toggle(key); refresh(); },
+        }, t("remove")))))
+        : h("p", { class: "quiet" }, t("choose_one")),
+      h("button", { type: "button", class: "primary", onclick: next }, answers.symptoms.length ? t("continue") : t("cannot_find")));
+    const refresh = () => { understood.hidden = true; fill(); fillTray(); };
+
+    /** Find the symptoms in a text and ask the person to confirm them. A wrong word can change the result. */
+    const read = async (said) => {
+      try {
+        const found = await api("read", { text: said.slice(0, 1000) });
+        answers.symptoms = [...new Set([...answers.symptoms, ...found.present])];
+        answers.absent = [...new Set([...answers.absent, ...found.absent])].filter((key) => !answers.symptoms.includes(key));
+        refresh();
+        const none = !answers.symptoms.length;
+        const absent = answers.absent.length ? `${t("absent_said", { list: answers.absent.map(label).join(", ") })} ` : "";
+        const message = !found.present.length && !found.absent.length || none ? absent + t("not_found")
+          : absent + t("understood", { list: answers.symptoms.map(label).join(", ") });
+        understood.replaceChildren(h("p", {}, message), h("div", { class: "row" },
+          !none && h("button", { type: "button", class: "primary", onclick: next }, t("right")),
+          speech.used && h("button", { type: "button", onclick: () => { answers.symptoms = []; answers.absent = []; text.value = ""; refresh(); mic.click(); } }, t("again_speak"))));
+        understood.hidden = false;
+        understood.scrollIntoView({ block: "center" });
+        if (speech.used) say(message);
+      } catch (error) { notify(error.message); }
+    };
+
+    const choose = (name) => { area = name; draw(); page.querySelector(`[data-pick="${name}"]`)?.focus(); };
+    search.addEventListener("input", fill);
     fill();
+    fillTray();
 
     return [
-      h("div", { class: "stack tight" },
-        h("h1", {}, "What is bothering you?"),
-        h("p", { class: "quiet" }, "Get the likely causes, how urgent it is, and which kind of doctor to see.")),
+      h("div", { class: "row", role: "group", "aria-label": "Language" }, languages().map(([code, name]) => h("button", {
+        type: "button", class: "chip", lang: code, "aria-pressed": String(code === language()),
+        onclick: () => { setLanguage(code); draw(); page.querySelector(`button[lang="${code}"]`)?.focus(); },
+      }, name))),
+      h("div", { class: "stack tight" }, h("h1", {}, t("title")), h("p", { class: "quiet" }, t("intro"))),
+      h("section", { class: "speak" }, mic,
+        h("div", { class: "stack tight" }, h("p", {}, t("speak_hint")), h("p", { class: "quiet small" }, t("privacy")))),
+      understood,
       h("div", { class: "checker" },
         h("div", { class: "figure" }, figure(choose),
-          h("div", { class: "areas", role: "group", "aria-label": "Body parts" }, Object.entries(facts.areas).map(([name, text]) =>
-            h("button", { type: "button", class: "chip", "data-pick": name, "aria-pressed": String(name === area), onclick: () => choose(name) }, text)))),
+          h("div", { class: "areas", role: "group", "aria-label": "Body parts" }, Object.keys(facts.areas).map((name) =>
+            h("button", { type: "button", class: "chip", "data-pick": name, "aria-pressed": String(name === area), onclick: () => choose(name) }, areaName(name))))),
         h("div", { class: "stack wide" },
           h("form", {
             class: "stack",
-            onsubmit: async (event) => {
+            onsubmit: (event) => {
               event.preventDefault();
-              if (!text.value.trim()) return text.focus();
-              try {
-                const read = await api("read", { text: text.value });
-                answers.symptoms = [...new Set([...answers.symptoms, ...read.present])];
-                answers.absent = [...new Set([...answers.absent, ...read.absent])].filter((key) => !answers.symptoms.includes(key));
-                found.textContent = (read.present.length
-                  ? `Found: ${read.present.map(label).join(", ")}. Check the list before you continue.`
-                  : "No symptom was found in this text. Please choose from the lists.");
-                fill();
-                tray.replaceChildren(...trayContent());
-              } catch (error) { notify(error.message); }
+              if (text.value.trim()) read(text.value);
+              else text.focus();
             },
-          }, field("Write it in your own words", text), h("div", {}, h("button", {}, "Find symptoms")), found),
+          }, field(t("write"), text), h("div", {}, h("button", {}, t("find")))),
           h("div", { class: "stack" }, title, search, chips)),
         tray),
     ];
@@ -129,12 +145,16 @@ function symptomStep(show) {
 function safetyStep(show) {
   const { answers, facts, user } = state;
   const age = h("input", { type: "number", min: 0, max: 120, inputmode: "numeric", value: answers.age ?? (user?.birth_year ? new Date().getFullYear() - user.birth_year : "") });
-  const days = h("select", { value: answers.days ?? "" }, [["", "Choose"], [1, "Today or yesterday"], [4, "A few days"], [8, "About a week"], [14, "Two weeks or more"], [60, "Months"]]
-    .map(([value, text]) => h("option", { value }, text)));
-  const ticks = Object.entries(facts.extra).map(([key, text]) =>
-    h("label", { class: "tick" }, h("input", { type: "checkbox", value: key, checked: answers.extra.includes(key) }), text));
-  return h("div", { class: "stack wide question" },
-    h("div", { class: "stack tight" }, h("h1", {}, "Two quick safety questions"), h("p", { class: "quiet" }, "They help to decide how urgent this is.")),
+  const days = h("select", { value: answers.days ?? "" }, ["", 1, 4, 8, 14, 60].map((value) => h("option", { value }, t(value ? `d${value}` : "choose"))));
+  const ticks = Object.keys(facts.extra).map((key) =>
+    h("label", { class: "tick" }, h("input", {
+      type: "checkbox", value: key, checked: answers.extra.includes(key),
+      // Someone who cannot read hears which line they pressed.
+      onchange: (event) => { if (speech.used && event.target.checked) say(extraName(key)); },
+    }), extraName(key)));
+  return h("div", { class: "stack wide question", lang: language() },
+    h("div", { class: "stack tight" }, h("h1", {}, t("safety")), h("p", { class: "quiet" }, t("safety_why"))),
+    listenButton([t("happening"), ...Object.keys(facts.extra).map((key) => `${extraName(key)}.`)].join(" ")),
     h("form", {
       class: "stack wide",
       onsubmit: async (event) => {
@@ -142,14 +162,14 @@ function safetyStep(show) {
         answers.age = age.value === "" ? null : Number(age.value);
         answers.days = days.value === "" ? null : Number(days.value);
         answers.extra = ticks.map((tick) => tick.firstChild).filter((box) => box.checked).map((box) => box.value);
-        if (!answers.symptoms.length && !answers.extra.length) return notify("Go back and choose at least one symptom.");
+        if (!answers.symptoms.length && !answers.extra.length) return notify(t("go_back"));
         try { await nextStep(show, 0); } catch (error) { notify(error.message); }
       },
     },
-    h("fieldset", { class: "stack" }, h("legend", {}, "Is any of this happening now?"), h("div", {}, ticks)),
-    h("div", { class: "grid2" }, field("Age", age), field("How long has it lasted?", days)),
-    h("div", { class: "row" }, h("button", { class: "primary" }, "Continue"),
-      h("button", { type: "button", class: "plain", onclick: () => show(symptomStep(show)) }, "Back"))));
+    h("fieldset", { class: "stack" }, h("legend", {}, t("happening")), h("div", {}, ticks)),
+    h("div", { class: "grid2" }, field(t("age"), age), field(t("how_long"), days)),
+    h("div", { class: "row" }, h("button", { class: "primary" }, t("continue")),
+      h("button", { type: "button", class: "plain", onclick: () => show(symptomStep(show)) }, t("back")))));
 }
 
 async function nextStep(show, number) {
@@ -160,24 +180,30 @@ async function nextStep(show, number) {
     state.result = await api("check", answers);
     return show(result(show));
   }
-  const reply = (list) => action(async () => {
+  const answer = async (list) => {
     answers[list] = [...answers[list], next.key];
     await nextStep(show, number + 1);
-  });
-  show(h("div", { class: "stack wide question" },
-    h("div", { class: "stack" }, h("p", { class: "quiet" }, `Question ${number + 1} of up to ${QUESTIONS}`), h("h1", { class: "asked" }, "Do you also have this: ", next.label.toLowerCase(), "?")),
-    h("div", { class: "answers" },
-      h("button", { type: "button", onclick: reply("symptoms") }, "Yes"),
-      h("button", { type: "button", onclick: reply("absent") }, "No"),
-      h("button", { type: "button", onclick: reply("skipped") }, "Not sure")),
-    h("div", {}, h("button", { type: "button", class: "plain", onclick: action(() => nextStep(show, QUESTIONS)) }, "Skip to the result"))));
+  };
+  const button = (list, text, sign) => h("button", { type: "button", onclick: action(() => answer(list)) }, h("span", { "aria-hidden": "true", class: "sign" }, sign), text);
+  const name = language() === "en" ? label(next.key).toLowerCase() : label(next.key);
+  const question = t("also", { name });
+  show(h("div", { class: "stack wide question", lang: language() },
+    h("div", { class: "stack" }, h("p", { class: "quiet" }, t("question", { n: number + 1, of: QUESTIONS })), h("h1", { class: "asked" }, question)),
+    h("div", { class: "answers" }, button("symptoms", t("yes"), "✓"), button("absent", t("no"), "✕"), button("skipped", t("unsure"), "?")),
+    h("div", { class: "row" },
+      micButton({ text: t("answer_voice"), done: (said) => {
+        const list = readAnswer(said);
+        if (list) answer(list).catch((error) => notify(error.message));
+        else notify(`${said}? ${t("yes")} / ${t("no")}`);
+      } }), listenButton(question)),
+    h("div", {}, h("button", { type: "button", class: "plain", onclick: action(() => nextStep(show, QUESTIONS)) }, t("skip")))));
 }
 
 function result(show) {
-  const again = () => { state.answers = fresh(); state.result = null; area = "general"; show(symptomStep(show)); };
-  return h("div", { class: "stack wide" }, resultView(state.result),
+  const again = () => { state.answers = fresh(); state.result = null; area = "general"; speech.used = false; show(symptomStep(show)); };
+  return h("div", { class: "stack wide", lang: language() }, listenButton(spokenResult(state.result)), resultView(state.result),
     h("div", { class: "row no-print" },
-      h("button", { type: "button", onclick: again }, "Start a new check"),
-      h("button", { type: "button", onclick: () => window.print() }, "Print or save as PDF"),
-      !state.result.id && h("p", { class: "quiet" }, h("a", { href: "#/signin" }, "Sign in"), " before a check to save it in your history.")));
+      h("button", { type: "button", onclick: again }, t("new_check")),
+      h("button", { type: "button", onclick: () => window.print() }, t("print")),
+      !state.result.id && h("p", { class: "quiet", lang: "en" }, h("a", { href: "#/signin" }, "Sign in"), " before a check to save it in your history.")));
 }

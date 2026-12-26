@@ -102,6 +102,18 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--main); fle
 .answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .answers button { min-height: 60px; }
 
+.speak { display: flex; gap: 20px 28px; align-items: center; background: var(--soft); border-radius: 20px; padding: 22px; }
+.mic { gap: 10px; }
+.mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.mic.big { background: var(--main); color: var(--on-main); font-size: 1.35rem; min-height: 88px; padding: 12px 32px; border-radius: 44px; flex: none; }
+.mic.big svg { width: 40px; height: 40px; }
+.mic[aria-pressed=true] { background: var(--red); border-color: var(--red); color: var(--page); }
+.understood { border: 1.5px solid var(--main); border-radius: var(--radius); padding: 18px; }
+.understood p { font-size: 1.1875rem; }
+.answers .sign { font-size: 1.5rem; margin-right: 10px; }
+[lang=te], [lang=hi] { line-height: 1.65; }
+[lang=te] :is(h1, h2, h3), [lang=hi] :is(h1, h2, h3) { line-height: 1.4; letter-spacing: 0; }
+
 /* Result */
 .urgent { border-radius: var(--radius); padding: 20px 22px; background: var(--soft); }
 .urgent.emergency { background: var(--red-soft); color: var(--red); }
@@ -162,6 +174,7 @@ td.num, th.num { text-align: right; }
   .checker, .result { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .result aside { order: -1; }
   .figure svg { display: none; }
+  .speak { flex-direction: column; align-items: stretch; }
   .tray { gap: 8px; }
   .tray ul { max-height: 44px; }
 }

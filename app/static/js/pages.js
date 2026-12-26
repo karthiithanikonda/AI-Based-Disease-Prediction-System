@@ -1,6 +1,7 @@
 /* History, the list of conditions, how the model works, and administration. */
 
-import { URGENCY, action, api, empty, field, h, label, notify, options, savedDate, state } from "./core.js";
+import { URGENCY, action, api, empty, field, h, notify, options, savedDate, state } from "./core.js";
+import { label } from "./language.js";
 import { go } from "./main.js";
 import { resultView } from "./result.js";
 
@@ -64,8 +65,9 @@ export function aboutPage() {
       h("li", {}, "The training examples were computer-generated from disease and symptom statistics. They are not patient records, so results with real people will be lower."),
       h("li", {}, "It has not been tested in a clinic and must not be used to decide on treatment."),
       h("li", {}, "It knows only the conditions in its list. Cancer and rare diseases are not included."),
-      h("li", {}, "The advice texts were written for this student project and have not been reviewed by a doctor."))),
-    h("section", { class: "stack" }, h("h2", {}, "Your data"), h("p", {}, "Everything is saved in one database file on this computer. Your answers are not sent anywhere. A link to Google Maps opens only when you press it.")));
+      h("li", {}, "The advice texts were written for this student project and have not been reviewed by a doctor."),
+      h("li", {}, "The Telugu and Hindi words have not been checked by a doctor or a professional translator."))),
+    h("section", { class: "stack" }, h("h2", {}, "Your data"), h("p", {}, "Everything is saved in one database file on this computer. Your answers are not sent anywhere, with two exceptions that you start yourself: the microphone uses the speech service of your browser (Google in Chrome, Microsoft in Edge) to turn your voice into text, and a map link opens Google Maps.")));
 }
 
 export async function adminPage() {

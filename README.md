@@ -10,6 +10,8 @@ You can then book an appointment. It covers **113 conditions**, **159 symptoms**
 
 ## Features
 
+- **Voice in English, Telugu and Hindi:** press the microphone and say your symptoms. The app writes them down, asks if
+  it understood you, asks its questions aloud and reads the result to you. You do not need to write.
 - **Symptom checker:** write how you feel in your own words, or choose from a body figure and a search box.
 - **Follow-up questions:** the app asks up to four questions that narrow down the result most.
 - **Safety rules:** danger signs such as chest pain or trouble breathing show an emergency warning at once.
@@ -35,6 +37,9 @@ python3 -m venv .venv
 The first account you create is the administrator. On the **Administration** page, press **Add sample doctors** to try
 the booking. Sample doctors are not real people.
 
+**Voice:** use Chrome or Edge with an internet connection. The browser turns speech into text with the service of its
+maker (Google or Microsoft). Reading Telugu or Hindi aloud needs a voice for that language, which Edge includes.
+
 ## How well it works
 
 Each of the 26,550 examples was scored by a model that had not seen it (5-fold cross-validation).
@@ -53,6 +58,9 @@ explain each answer, and can use a "no" as well as a "yes".
 people will be lower. Twelve conditions, such as dengue and malaria, have only 5 to 31 examples each. The app has not
 been tested in a clinic, and no doctor has reviewed the advice texts. See [data/README.md](data/README.md) for the sources.
 
+The Telugu and Hindi words have not been checked by a doctor or a professional translator. Speech recognition was tested
+with simulated speech only. The detailed advice for each condition is in English.
+
 ## How it is built
 
 | Part | Made with |
@@ -60,6 +68,7 @@ been tested in a clinic, and no doctor has reviewed the advice texts. See [data/
 | Frontend | HTML, CSS and JavaScript, without a framework |
 | Backend | Python, FastAPI |
 | Database | SQLite through SQLAlchemy, saved in `health.db` |
+| Voice | Web Speech API of the browser. `app/reader.py` finds the symptoms in the text |
 | Model | Naive Bayes, trained and compared with scikit-learn |
 
 ```

@@ -5,6 +5,7 @@ import { appointmentsPage, doctorsPage } from "./care.js";
 import { checkPage } from "./check.js";
 import { api, empty, h, state } from "./core.js";
 import { aboutPage, adminPage, conditionsPage, historyPage } from "./pages.js";
+import { stopSpeech } from "./speech.js";
 
 const content = document.getElementById("content");
 const nav = document.getElementById("nav");
@@ -26,6 +27,7 @@ const PAGES = {
 const may = (who) => who === "all" || (state.user && (who === "user" || state.user.role === who));
 
 function show(page) {
+  stopSpeech();
   content.replaceChildren(page);
   window.scrollTo(0, 0);
   content.focus({ preventScroll: true });

@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app import checker
 from app.conditions import CONDITIONS, SPECIALISTS
 from app.database import Appointment, Check, Doctor, Login, User, now, open_database
+from app.reader import LANGUAGES, read_text
 from app.security import UNKNOWN_USER, Throttle, check_password, hash_password, hash_token, new_token
 from app.symptoms import AREAS, SYMPTOMS
 
@@ -278,18 +279,22 @@ def create_app(database_url=None):
                 {"key": k, "name": c.name, "specialist": c.specialist, "urgency": c.urgency, "about": c.about, "advice": c.advice}
                 for k, c in sorted(CONDITIONS.items(), key=lambda item: item[1].name.lower())
             ],
+            "languages": LANGUAGES,
             "metrics": METRICS,
             "first_start": not db.scalar(select(func.count(User.id))),
         }
 
     @app.post("/api/read")
     def read(data: Text):
-        present, absent = checker.read_text(data.text)
+        present, absent = read_text(data.text)
         return {"present": present, "absent": absent}
 
     @app.post("/api/question")
     def question(data: Answers):
-        key = checker.predictor.next_question(data.symptoms, data.absent, data.skipped) if data.symptoms else None
+        key = None
+        # Someone with a danger sign should see the warning at once, not more questions.
+        if data.symptoms and checker.check(data.symptoms, data.absent, data.extra, data.age, data.days)["urgency"] != "emergency":
+            key = checker.predictor.next_question(data.symptoms, data.absent, data.skipped)
         return {"key": key, "label": SYMPTOMS[key].label if key else None}
 
     @app.post("/api/check")

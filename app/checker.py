@@ -3,11 +3,8 @@
 The safety rules run on the symptoms themselves. They do not depend on what the model predicts.
 """
 
-import re
-
 from app.conditions import CONDITIONS, SPECIALISTS
 from app.predictor import Predictor
-from app.symptoms import SYMPTOMS
 
 ORDER = ["routine", "soon", "emergency"]
 
@@ -56,8 +53,10 @@ def check(symptoms, absent=(), extra=(), age=None, days=None):
     ranked = predictor.predict(symptoms, absent) if symptoms else []
     # Conditions with a chance far below the first one only confuse people.
     shown = [(key, chance) for key, chance in ranked[:5] if chance >= max(0.03, ranked[0][1] / 6)]
-    reasons = [EXTRA_SIGNS[sign] for sign in extra] + [DANGER_SIGNS[s] for s in symptoms if s in DANGER_SIGNS]
-    reasons += [reason for group, reason in DANGER_GROUPS if group <= set(symptoms)]
+    # Each reason is (key, English text). The page uses the key to show the reason in another language.
+    reasons = [(f"extra:{sign}", EXTRA_SIGNS[sign]) for sign in extra]
+    reasons += [(f"sign:{s}", DANGER_SIGNS[s]) for s in symptoms if s in DANGER_SIGNS]
+    reasons += [("rule:" + "+".join(sorted(group)), reason) for group, reason in DANGER_GROUPS if group <= set(symptoms)]
 
     top, chance = ranked[0] if ranked else (None, 0)
     if reasons:
@@ -69,14 +68,14 @@ def check(symptoms, absent=(), extra=(), age=None, days=None):
         serious = [key for key, p in shown if CONDITIONS[key].urgency == "emergency" and p >= 0.15]
         if serious:
             urgency = "emergency" if CONDITIONS[top].urgency == "emergency" and clear else "soon"
-            reasons = [f"These symptoms can fit {CONDITIONS[key].name.lower()}" for key in serious]
+            reasons = [(f"fit:{key}", f"These symptoms can fit: {CONDITIONS[key].name}") for key in serious]
         elif shown and CONDITIONS[top].urgency == "soon":
             urgency = "soon"
         if urgency == "routine":
             if age is not None and (age < 5 or age >= 65) and "fever" in symptoms:
-                urgency, reasons = "soon", ["Fever in a small child or an older person should be checked early"]
+                urgency, reasons = "soon", [("rule:age", "Fever in a small child or an older person should be checked early")]
             elif days is not None and days >= 14:
-                urgency, reasons = "soon", ["It has lasted two weeks or more"]
+                urgency, reasons = "soon", [("rule:long", "It has lasted two weeks or more")]
 
     if clear:
         specialist = CONDITIONS[top].specialist
@@ -93,7 +92,8 @@ def check(symptoms, absent=(), extra=(), age=None, days=None):
 
     return {
         "urgency": urgency,
-        "reasons": reasons,
+        "reasons": [text for _, text in reasons],
+        "reason_keys": [key for key, _ in reasons],
         "self_harm": "self_harm" in extra,
         "clear": clear,
         "specialist": specialist,
@@ -109,36 +109,8 @@ def check(symptoms, absent=(), extra=(), age=None, days=None):
                 "advice": CONDITIONS[key].advice,
                 "specialist": CONDITIONS[key].specialist,
                 "urgency": CONDITIONS[key].urgency,
-                "because": [SYMPTOMS[s].label for s in predictor.supporting(key, symptoms)],
+                "because": predictor.supporting(key, symptoms),
             }
             for key, p in shown
         ],
     }
-
-
-def _words(text):
-    text = text.lower().replace("’", "'")
-    for short, long in (("can't", "cannot"), ("can not", "cannot"), ("don't", "do not"), ("isn't", "is not")):
-        text = text.replace(short, long)
-    return re.sub(r"[^a-z',.;\n]+", " ", text)
-
-
-PHRASES = sorted(
-    {(phrase, key) for key, s in SYMPTOMS.items() for phrase in (s.label.lower(), *s.words)}, key=lambda p: -len(p[0])
-)
-# "no fever or cough" denies both. A comma ends it: in "no fever, headache" the headache is there.
-NEGATION = re.compile(r"\b(?:no|not|without|never)\b(?:\s+(?:any|a|had|have|or|and|the|really|@\d+@))*\s*$")
-
-
-def read_text(text):
-    """Find symptoms in a sentence. Returns (symptoms the person has, symptoms the person says they do not have)."""
-    text, found = _words(text), []
-    for phrase, key in PHRASES:
-        # Marks what was found, so that "burning stomach" is not read again as another symptom.
-        text = re.sub(rf"\b{re.escape(phrase)}\b", lambda _, key=key: f"@{len(found) - 1}@" if found.append(key) is None else "", text)
-    present, absent = [], []
-    for match in re.finditer(r"@(\d+)@", text):
-        before = re.split(r"[.,;\n]|\bbut\b", text[: match.start()])[-1]
-        (absent if NEGATION.search(before) else present).append(found[int(match.group(1))])
-    present = list(dict.fromkeys(present))
-    return present, [key for key in dict.fromkeys(absent) if key not in present]

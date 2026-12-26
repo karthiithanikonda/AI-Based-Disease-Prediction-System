@@ -76,6 +76,10 @@ def test_check_needs_known_symptoms(visitor):
     assert visitor.post("/api/question", json={"symptoms": ["fever"]}).json()["key"]
 
 
+def test_no_more_questions_after_a_danger_sign(visitor):
+    assert visitor.post("/api/question", json={"symptoms": ["chest_pain"]}).json()["key"] is None
+
+
 def test_doctor_is_hidden_until_approved(join, visitor):
     admin, doctor = join("Admin"), join("Doctor One", DOCTOR)
     doctor_id = doctor.user["doctor"]["id"]

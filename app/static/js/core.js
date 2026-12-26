@@ -39,9 +39,8 @@ export async function api(path, body, method = body === undefined ? "GET" : "POS
 }
 
 /** What the whole app knows: facts from the server and the signed-in user. */
-export const state = { facts: null, user: null, answers: null, result: null };
+export const state = { facts: null, user: null, answers: null, result: null, language: localStorage.getItem("language") ?? "en" };
 
-export const label = (key) => state.facts.symptoms.find((symptom) => symptom.key === key)?.label ?? key;
 export const URGENCY = { emergency: "Emergency", soon: "See a doctor soon", routine: "Normal visit" };
 
 let timer;
@@ -49,7 +48,7 @@ export function notify(text) {
   const box = document.getElementById("notice");
   box.textContent = text;
   clearTimeout(timer);
-  timer = setTimeout(() => (box.textContent = ""), 6000);
+  timer = setTimeout(() => (box.textContent = ""), 8000);
 }
 
 /** Run a click action with the button switched off, and show any error. */
